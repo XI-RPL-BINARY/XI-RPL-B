@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XI RPL B - Official Class Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --bg-card: rgba(23, 32, 53, 0.7);
+            --primary: #3b82f6;
+            --secondary: #8b5cf6;
+            --accent: #06b6d4;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.12);
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.25) 0px, transparent 50%),
+                radial-gradient(at 100% 20%, rgba(139, 92, 246, 0.25) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(6, 182, 212, 0.2) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* Navbar */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(9, 13, 22, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            z-index: 1000;
+            padding: 15px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--accent), var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            list-style: none;
+            align-items: center;
+        }
+
+        .nav-links a {
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+        }
+
+        .edit-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-edit.active {
+            background: linear-gradient(135deg, var(--success), #059669);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-reset {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid var(--danger);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        body.edit-mode .btn-reset {
+            display: inline-block;
+        }
+
+        /* Indikator Edit Mode */
+        body.edit-mode [contenteditable="true"] {
+            outline: 1px dashed var(--accent);
+            background: rgba(6, 182, 212, 0.1);
+            border-radius: 4px;
+            padding: 2px 6px;
+        }
+
+        .upload-overlay {
+            display: none;
+            margin-top: 8px;
+        }
+
+        body.edit-mode .upload-overlay {
+            display: block;
+        }
+
+        .btn-upload {
+            background: var(--accent);
+            color: #090d16;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Hero / Halaman Utama */
+        header {
+            min-height: 90vh;
+            padding: 120px 5% 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .badge {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid var(--primary);
+            color: var(--accent);
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            font-family: 'Fira Code', monospace;
+        }
+
+        header h1 {
+            font-size: clamp(2.5rem, 5vw, 4.2rem);
+            font-weight: 800;
+            margin-bottom: 15px;
+            line-height: 1.1;
+        }
+
+        header h1 span {
+            background: linear-gradient(90deg, var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            max-width: 650px;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            margin-bottom: 35px;
+        }
+
+        /* Foto Kelas Bersama */
+        .class-photo-wrapper {
+            width: 100%;
+            max-width: 950px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 15px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .class-photo-wrapper img {
+            width: 100%;
+            max-height: 480px;
+            object-fit: cover;
+            border-radius: 14px;
+            display: block;
+        }
+
+        /* Section Umum */
+        section {
+            padding: 80px 5%;
+            max-width: 1280px;
+            margin: auto;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .section-title h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .section-title p {
+            color: var(--text-muted);
+        }
+
+        /* Organigram */
+        .org-tree {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .org-level {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .org-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 16px;
+            padding: 20px;
+            min-width: 220px;
+            text-align: center;
+            transition: 0.3s;
+        }
+
+        .org-card.wali {
+            border-top-color: var(--accent);
+            background: linear-gradient(180deg, rgba(6, 182, 212, 0.15), var(--bg-card));
+        }
+
+        .org-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .org-role {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--accent);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .org-name {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        /* Wali Kelas & Siswa */
+        .wali-highlight {
+            max-width: 340px;
+            margin: 0 auto 50px;
+            background: linear-gradient(145deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+            border: 1px solid var(--primary);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .avatar-box {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            overflow: hidden;
+            border: 3px solid var(--accent);
+            background: #1e293b;
+        }
+
+        .avatar-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .student-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 15px;
+            text-align: center;
+            transition: 0.3s;
+            position: relative;
+        }
+
+        .student-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--secondary);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.2);
+        }
+
+        .student-number {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .student-card h4 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .student-card span {
+            font-size: 0.8rem;
+            color: var(--accent);
+        }
+
+        /* Jadwal Pelajaran */
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .day-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .day-header {
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            padding: 14px 20px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        .schedule-list {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .schedule-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.6);
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            border-left: 3px solid var(--accent);
+            gap: 10px;
+        }
+
+        .schedule-item.break {
+            border-left-color: #f59e0b;
+            background: rgba(245, 158, 11, 0.1);
+            color: #fcd34d;
+        }
+
+        .time {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .subject {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        /* Jadwal Piket */
+        .piket-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .piket-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .piket-card h3 {
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .piket-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .piket-list li {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigasi -->
+    <nav>
+        <div class="logo">&lt;XI_RPL_B /&gt;</div>
+        <ul class="nav-links">
+            <li><a href="#home">Beranda</a></li>
+            <li><a href="#organigram">Organigram</a></li>
+            <li><a href="#anggota">Wali & Siswa</a></li>
+            <li><a href="#jadwal">Jadwal Pelajaran</a></li>
+            <li><a href="#piket">Jadwal Piket</a></li>
+        </ul>
+        <div class="edit-controls">
+            <button id="toggleEditBtn" class="btn-edit" onclick="toggleEditMode()">Mode Edit: OFF</button>
+            <button class="btn-reset" onclick="resetData()">Reset Default</button>
+        </div>
+    </nav>
+
+    <!-- Halaman Utama & Foto Kelas -->
+    <header id="home">
+        <div class="badge" data-editable>REKAYASA PERANGKAT LUNAK • ANGKATAN XI</div>
+        <h1 data-editable>Selamat Datang di Kelas <span>XI RPL B</span></h1>
+        <p data-editable>Solidaritas tanpa batas, ngoding tanpa henti. Portal resmi informasi struktur kelas, profil anggota, jadwal mata pelajaran, dan jadwal piket kelas XI RPL B.</p>
+        
+        <div class="class-photo-wrapper">
+            <img id="img-class" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80" alt="Foto Bersama XI RPL B">
+            <div class="upload-overlay">
+                <input type="file" id="file-class" accept="image/*" hidden onchange="uploadImage(this, 'img-class')">
+                <button class="btn-upload" onclick="document.getElementById('file-class').click()">Ganti Foto Kelas Bersama</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Struktur Organigram -->
+    <section id="organigram">
+        <div class="section-title">
+            <h2>Struktur Organigram Kelas</h2>
+            <p>Pengurus inti kelas XI RPL B (Aktifkan Mode Edit untuk mengubah nama pengurus)</p>
+        </div>
+
+        <div class="org-tree">
+            <div class="org-level">
+                <div class="org-card wali">
+                    <div class="org-role">Wali Kelas</div>
+                    <div class="org-name" data-editable>Nama Wali Kelas, S.Kom</div>
+                </div>
+            </div>
+
+            <div class="org-level">
+                <div class="org-card">
+                    <div class="org-role">Ketua Kelas (KM)</div>
+                    <div class="org-name" data-editable>ARSYAD NURROHMAN</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Wakil Ketua Kelas</div>
+                    <div class="org-name" data-editable>AZKA JULIANDRA PUTRA</div>
+                </div>
+            </div>
+
+            <div class="org-level">
+                <div class="org-card">
+                    <div class="org-role">Sekretaris 1</div>
+                    <div class="org-name" data-editable>AISYAH LAILATUSSAADAH</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Sekretaris 2</div>
+                    <div class="org-name" data-editable>AULIA NUR SULISTIANI</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Bendahara 1</div>
+                    <div class="org-name" data-editable>FRITA JASMINKA BIL QISTI</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Bendahara 2</div>
+                    <div class="org-name" data-editable>HAFIZAH FARAH DILA</div>
+                </div>
+            </div>
+
+            <div class="org-level">
+                <div class="org-card">
+                    <div class="org-role">Seksi Kebersihan</div>
+                    <div class="org-name" data-editable>CANDRA ALDIANSYAH</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Seksi Keamanan</div>
+                    <div class="org-name" data-editable>IKMAL TABRANI</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Seksi Peralatan & IT</div>
+                    <div class="org-name" data-editable>MUHAMMAD NAUFAL ARSYAD</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Seksi Kerohanian</div>
+                    <div class="org-name" data-editable>TSABIT MUHADJIB ARRAHMAN</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Wali Kelas & Daftar Siswa -->
+    <section id="anggota">
+        <div class="section-title">
+            <h2>Wali Kelas & Siswa-Siswi</h2>
+            <p>29 Siswa-siswi hebat XI RPL B beserta Wali Kelas tercinta</p>
+        </div>
+
+        <!-- Kartu Wali Kelas -->
+        <div class="wali-highlight">
+            <div class="avatar-box">
+                <img id="img-wali" src="https://ui-avatars.com/api/?name=Wali+Kelas&background=06b6d4&color=090d16&size=200&bold=true" alt="Wali Kelas">
+            </div>
+            <div class="upload-overlay" style="margin-bottom: 10px;">
+                <input type="file" id="file-wali" accept="image/*" hidden onchange="uploadImage(this, 'img-wali')">
+                <button class="btn-upload" onclick="document.getElementById('file-wali').click()">Upload Foto Wali Kelas</button>
+            </div>
+            <div class="org-role">WALI KELAS XI RPL B</div>
+            <h3 data-editable>Nama Wali Kelas, S.Pd / S.Kom</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;" data-editable>NIP. 19850101 201001 1 001</p>
+        </div>
+
+        <!-- Grid Siswa -->
+        <div class="students-grid" id="studentsContainer"></div>
+    </section>
+
+    <!-- Jadwal Pelajaran -->
+    <section id="jadwal">
+        <div class="section-title">
+            <h2>Jadwal Pelajaran XI RPL B</h2>
+            <p>Jadwal kegiatan belajar mengajar Senin s.d. Jumat</p>
+        </div>
+        <div class="schedule-grid" id="scheduleContainer"></div>
+    </section>
+
+    <!-- Jadwal Piket -->
+    <section id="piket">
+        <div class="section-title">
+            <h2>Jadwal Piket Kebersihan</h2>
+            <p>Menjaga kebersihan kelas adalah tanggung jawab bersama</p>
+        </div>
+        <div class="piket-grid" id="piketContainer"></div>
+    </section>
+
+    <footer>
+        <p data-editable>&copy; 2026 Kelas XI RPL B. Dibuat dengan semangat coding & kebersamaan.</p>
+    </footer>
+
+    <script>
+        const defaultStudents = [
+            "AISYAH LAILATUSSAADAH",
+            "ARSYAD NURROHMAN",
+            "AULIA NUR SULISTIANI",
+            "AZKA JULIANDRA PUTRA",
+            "BECHE WAHID SENO",
+            "CANDRA ALDIANSYAH",
+            "FRITA JASMINKA BIL QISTI",
+            "HAFIZAH FARAH DILA",
+            "IKMAL TABRANI",
+            "IZWA HAENUNISYAH",
+            "MAY IRAWAN EKA SAPUTRA",
+            "MUHAMMAD NAUFAL ARSYAD",
+            "MUHAMMAD REZKY ADITIA",
+            "NAUFAL PASHA TRI ADITYA",
+            "NAJWA KHOIRU SABILA",
+            "PASHA AZZAM SYAFI'I",
+            "RAIHAN MUHAMAD RIZKI",
+            "RAISYA FIDELA SHESILIA",
+            "RISTI AULIA",
+            "SHIDIQ PUTRA PRATAMA",
+            "SUSILAWATI",
+            "SYIFA PUTRI AGUSTIN",
+            "TAUFIK NUR HIDAYAT",
+            "TIFANI PUTRI LESTARI",
+            "TSABIT MUHADJIB ARRAHMAN",
+            "VANESSA AYUDYA MIRANDA",
+            "WISNU PRATAMA",
+            "ZAKI DWI NUGROHO",
+            "ZJUAN RIZQY MAULLANA ARYUANDY"
+        ];
+
+        const scheduleData = {
+            "SENIN": [
+                { time: "06.30-07.15", sub: "UPACARA" },
+                { time: "07.15-08.00", sub: "PJOK (RICKO)" },
+                { time: "08.00-08.45", sub: "PJOK (RICKO)" },
+                { time: "08.45-09.30", sub: "BPBK (PANCA)" },
+                { time: "09.30-10.15", sub: "PPKN (ASEP)" },
+                { time: "10.15-11.00", sub: "PPKN (ASEP)" },
+                { time: "11.00-11.45", sub: "KIK (OKTA)" },
+                { time: "11.45-12.45", sub: "ISTIRAHAT", isBreak: true },
+                { time: "12.45-13.25", sub: "KIK (OKTA)" },
+                { time: "13.25-14.05", sub: "KIK (OKTA)" },
+                { time: "14.05-14.45", sub: "KIK (OKTA)" }
+            ],
+            "SELASA": [
+                { time: "06.30-07.15", sub: "AKSI EKOLOGI/KARAKTER" },
+                { time: "07.15-08.00", sub: "PABP (SEPTIAN)" },
+                { time: "08.00-08.45", sub: "PABP (SEPTIAN)" },
+                { time: "08.45-09.30", sub: "PABP (SEPTIAN)" },
+                { time: "09.30-10.15", sub: "B.INDONESIA (YULIYANI)" },
+                { time: "10.15-11.00", sub: "B.INDONESIA (YULIYANI)" },
+                { time: "11.00-11.45", sub: "B.INDONESIA (YULIYANI)" },
+                { time: "11.45-12.45", sub: "ISTIRAHAT", isBreak: true },
+                { time: "12.45-13.25", sub: "B.INGGRIS (BAGUS)" },
+                { time: "13.25-14.05", sub: "B.INGGRIS (BAGUS)" },
+                { time: "14.05-14.45", sub: "B.INGGRIS (BAGUS)" }
+            ],
+            "RABU": [
+                { time: "06.30-07.15", sub: "OLAHRAGA/SENAM" },
+                { time: "07.15-08.00", sub: "WEB (SETYO)" },
+                { time: "08.00-08.45", sub: "WEB (SETYO)" },
+                { time: "08.45-09.30", sub: "WEB (SETYO)" },
+                { time: "09.30-10.15", sub: "WEB (SETYO)" },
+                { time: "10.15-11.00", sub: "WEB (SETYO)" },
+                { time: "11.00-11.45", sub: "WEB (SETYO)" },
+                { time: "11.45-12.45", sub: "ISTIRAHAT", isBreak: true },
+                { time: "12.45-13.25", sub: "BASIS DATA (YESSI)" },
+                { time: "13.25-14.05", sub: "BASIS DATA (YESSI)" },
+                { time: "14.05-14.45", sub: "BASIS DATA (YESSI)" },
+                { time: "14.45-15.25", sub: "BASIS DATA (YESSI)" }
+            ],
+            "KAMIS": [
+                { time: "06.30-07.15", sub: "LITERASI/NUMERASI" },
+                { time: "07.15-08.00", sub: "PBT (BUDI)" },
+                { time: "08.00-08.45", sub: "PBT (BUDI)" },
+                { time: "08.45-09.30", sub: "PBT (BUDI)" },
+                { time: "09.30-10.15", sub: "PBT (BUDI)" },
+                { time: "10.15-11.00", sub: "SEJARAH (FAIDAH)" },
+                { time: "11.00-11.45", sub: "SEJARAH (FAIDAH)" },
+                { time: "11.45-12.45", sub: "ISTIRAHAT", isBreak: true },
+                { time: "12.45-13.25", sub: "PPB (MUHAJIR)" },
+                { time: "13.25-14.05", sub: "PPB (MUHAJIR)" },
+                { time: "14.05-14.45", sub: "PPB (MUHAJIR)" },
+                { time: "14.45-15.25", sub: "PPB (MUHAJIR)" }
+            ],
+            "JUMAT": [
+                { time: "06.30-07.15", sub: "SHOLAT DUHA & TADARUS" },
+                { time: "07.15-08.00", sub: "MATEMATIKA (SARTIKA)" },
+                { time: "08.00-08.45", sub: "MATEMATIKA (SARTIKA)" },
+                { time: "08.45-09.30", sub: "MATEMATIKA (SARTIKA)" },
+                { time: "09.30-10.15", sub: "MPP ROBOTIK (ZAENAL)" },
+                { time: "10.15-11.00", sub: "MPP ROBOTIK (ZAENAL)" },
+                { time: "11.00-11.45", sub: "MPP ROBOTIK (ZAENAL)" },
+                { time: "11.45-12.45", sub: "ISTIRAHAT", isBreak: true },
+                { time: "12.45-13.25", sub: "B.JEPANG (PANJI)" },
+                { time: "13.25-14.05", sub: "B.JEPANG (PANJI)" },
+                { time: "14.05-14.45", sub: "B.JEPANG (PANJI)" }
+            ]
+        };
+
+        const defaultPiket = {
+            "SENIN": defaultStudents.slice(0, 6),
+            "SELASA": defaultStudents.slice(6, 12),
+            "RABU": defaultStudents.slice(12, 18),
+            "KAMIS": defaultStudents.slice(18, 24),
+            "JUMAT": defaultStudents.slice(24, 29)
+        };
+
+        // Render Siswa
+        function renderStudents() {
+            const container = document.getElementById('studentsContainer');
+            container.innerHTML = defaultStudents.map((name, index) => {
+                const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&color=fff&size=150&bold=true`;
+                const imgId = `img-student-${index}`;
+                const fileId = `file-student-${index}`;
+                return `
+                    <div class="student-card">
+                        <span class="student-number">#${String(index + 1).padStart(2, '0')}</span>
+                        <div class="avatar-box">
+                            <img id="${imgId}" src="${avatarUrl}" alt="${name}">
+                        </div>
+                        <div class="upload-overlay" style="margin-bottom: 8px;">
+                            <input type="file" id="${fileId}" accept="image/*" hidden onchange="uploadImage(this, '${imgId}')">
+                            <button class="btn-upload" onclick="document.getElementById('${fileId}').click()">Ganti Foto</button>
+                        </div>
+                        <h4 data-editable>${name}</h4>
+                        <span data-editable>Siswa XI RPL B</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Jadwal Pelajaran
+        function renderSchedule() {
+            const container = document.getElementById('scheduleContainer');
+            container.innerHTML = Object.entries(scheduleData).map(([day, items]) => `
+                <div class="day-card">
+                    <div class="day-header">${day}</div>
+                    <div class="schedule-list">
+                        ${items.map(item => `
+                            <div class="schedule-item ${item.isBreak ? 'break' : ''}">
+                                <span class="time" data-editable>${item.time}</span>
+                                <span class="subject" data-editable>${item.sub}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Jadwal Piket
+        function renderPiket() {
+            const container = document.getElementById('piketContainer');
+            container.innerHTML = Object.entries(defaultPiket).map(([day, members]) => `
+                <div class="piket-card">
+                    <h3>${day}</h3>
+                    <ul class="piket-list">
+                        ${members.map(m => `<li data-editable>${m}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        // Inisialisasi
+        renderStudents();
+        renderSchedule();
+        renderPiket();
+
+        // Fitur Edit Mode & LocalStorage
+        let isEditMode = false;
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const btn = document.getElementById('toggleEditBtn');
+            const editables = document.querySelectorAll('[data-editable]');
+
+            if (isEditMode) {
+                document.body.classList.add('edit-mode');
+                btn.textContent = 'Mode Edit: ON (Klik untuk Simpan)';
+                btn.classList.add('active');
+                editables.forEach(el => el.setAttribute('contenteditable', 'true'));
+            } else {
+                document.body.classList.remove('edit-mode');
+                btn.textContent = 'Mode Edit: OFF';
+                btn.classList.remove('active');
+                editables.forEach(el => el.removeAttribute('contenteditable'));
+                saveData();
+            }
+        }
+
+        function uploadImage(input, imgId) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById(imgId).src = e.target.result;
+                    saveImages();
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function saveData() {
+            const texts = [];
+            document.querySelectorAll('[data-editable]').forEach(el => {
+                texts.push(el.innerHTML);
+            });
+            localStorage.setItem('xi_rpl_b_texts', JSON.stringify(texts));
+            saveImages();
+        }
+
+        function saveImages() {
+            const images = {};
+            document.querySelectorAll('img').forEach(img => {
+                if (img.id) images[img.id] = img.src;
+            });
+            try {
+                localStorage.setItem('xi_rpl_b_images', JSON.stringify(images));
+            } catch (e) {
+                alert('Ukuran foto terlalu besar untuk penyimpanan browser lokal. Gunakan foto dengan ukuran lebih kecil (< 500KB).');
+            }
+        }
+
+        function loadSavedData() {
+            const savedTexts = JSON.parse(localStorage.getItem('xi_rpl_b_texts'));
+            if (savedTexts) {
+                const editables = document.querySelectorAll('[data-editable]');
+                editables.forEach((el, idx) => {
+                    if (savedTexts[idx] !== undefined) {
+                        el.innerHTML = savedTexts[idx];
+                    }
+                });
+            }
+
+            const savedImages = JSON.parse(localStorage.getItem('xi_rpl_b_images'));
+            if (savedImages) {
+                Object.entries(savedImages).forEach(([id, src]) => {
+                    const imgEl = document.getElementById(id);
+                    if (imgEl) imgEl.src = src;
+                });
+            }
+        }
+
+        function resetData() {
+            if (confirm('Kembalikan semua teks dan foto ke pengaturan awal?')) {
+                localStorage.removeItem('xi_rpl_b_texts');
+                localStorage.removeItem('xi_rpl_b_images');
+                location.reload();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadSavedData);
+    </script>
+</body>
+</html>
