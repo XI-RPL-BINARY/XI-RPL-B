@@ -3,8 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>XI RPL B - Official Class Portal</title>
+    <title>XI-RPL-BINARY - Official Class Portal</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
     <style>
         :root {
             --bg-dark: #090d16;
@@ -38,7 +43,6 @@
             line-height: 1.6;
         }
 
-        /* Navbar */
         nav {
             position: fixed;
             top: 0;
@@ -56,7 +60,7 @@
         }
 
         .logo {
-            font-size: 1.4rem;
+            font-size: 1.3rem;
             font-weight: 800;
             background: linear-gradient(90deg, var(--accent), var(--primary), var(--secondary));
             -webkit-background-clip: text;
@@ -87,6 +91,13 @@
         .edit-controls {
             display: flex;
             gap: 10px;
+            align-items: center;
+        }
+
+        .sync-status {
+            font-size: 0.75rem;
+            color: var(--accent);
+            font-family: 'Fira Code', monospace;
         }
 
         .btn-edit {
@@ -107,26 +118,9 @@
             box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
         }
 
-        .btn-reset {
-            background: rgba(239, 68, 68, 0.2);
-            color: #fca5a5;
-            border: 1px solid var(--danger);
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            font-size: 0.85rem;
-            display: none;
-        }
-
-        body.edit-mode .btn-reset {
-            display: inline-block;
-        }
-
-        /* Indikator Edit Mode */
         body.edit-mode [contenteditable="true"] {
             outline: 1px dashed var(--accent);
-            background: rgba(6, 182, 212, 0.1);
+            background: rgba(6, 182, 212, 0.12);
             border-radius: 4px;
             padding: 2px 6px;
         }
@@ -151,7 +145,6 @@
             cursor: pointer;
         }
 
-        /* Hero / Halaman Utama */
         header {
             min-height: 90vh;
             padding: 120px 5% 60px;
@@ -175,10 +168,10 @@
         }
 
         header h1 {
-            font-size: clamp(2.5rem, 5vw, 4.2rem);
+            font-size: clamp(2.3rem, 5vw, 4rem);
             font-weight: 800;
             margin-bottom: 15px;
-            line-height: 1.1;
+            line-height: 1.15;
         }
 
         header h1 span {
@@ -195,7 +188,6 @@
             margin-bottom: 35px;
         }
 
-        /* Foto Kelas Bersama */
         .class-photo-wrapper {
             width: 100%;
             max-width: 950px;
@@ -214,7 +206,6 @@
             display: block;
         }
 
-        /* Section Umum */
         section {
             padding: 80px 5%;
             max-width: 1280px;
@@ -269,11 +260,6 @@
             background: linear-gradient(180deg, rgba(6, 182, 212, 0.15), var(--bg-card));
         }
 
-        .org-card:hover {
-            transform: translateY(-5px);
-            border-color: var(--accent);
-        }
-
         .org-role {
             font-size: 0.75rem;
             text-transform: uppercase;
@@ -288,7 +274,7 @@
             font-weight: 700;
         }
 
-        /* Wali Kelas & Siswa */
+        /* Wali & Siswa */
         .wali-highlight {
             max-width: 340px;
             margin: 0 auto 50px;
@@ -327,14 +313,15 @@
             border-radius: 16px;
             padding: 20px 15px;
             text-align: center;
-            transition: 0.3s;
             position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
         }
 
         .student-card:hover {
             transform: translateY(-6px);
-            border-color: var(--secondary);
-            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.2);
+            border-color: var(--accent);
+            box-shadow: 0 12px 28px rgba(6, 182, 212, 0.25);
         }
 
         .student-number {
@@ -346,15 +333,192 @@
             color: var(--text-muted);
         }
 
+        .click-hint {
+            display: inline-block;
+            margin-top: 8px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.06);
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .student-card:hover .click-hint {
+            background: var(--primary);
+            color: white;
+        }
+
         .student-card h4 {
             font-size: 0.95rem;
             font-weight: 700;
             margin-bottom: 4px;
         }
 
-        .student-card span {
+        .student-card span.role-tag {
             font-size: 0.8rem;
             color: var(--accent);
+            display: block;
+        }
+
+        /* POP-UP MODAL PROFIL SISWA */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 8, 15, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .modal-backdrop.show {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes popScale {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-card {
+            background: linear-gradient(160deg, #131c31 0%, #0c1220 100%);
+            border: 1px solid rgba(6, 182, 212, 0.4);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(59, 130, 246, 0.2);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 440px;
+            padding: 30px 25px;
+            position: relative;
+            text-align: center;
+            animation: popScale 0.25s ease;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: var(--text-main);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .modal-avatar {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            border: 4px solid var(--accent);
+            overflow: hidden;
+            box-shadow: 0 0 25px rgba(6, 182, 212, 0.35);
+        }
+
+        .modal-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .modal-badge {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.78rem;
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent);
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .modal-card h3 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .modal-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-info-list {
+            text-align: left;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .info-row {
+            display: flex;
+            flex-direction: column;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 8px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .info-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .info-value {
+            font-size: 0.92rem;
+            color: var(--text-main);
+            margin-top: 2px;
+        }
+
+        .modal-input {
+            width: 100%;
+            background: rgba(9, 13, 22, 0.8);
+            border: 1px solid var(--accent);
+            color: white;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .btn-save-bio {
+            margin-top: 16px;
+            width: 100%;
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.9rem;
         }
 
         /* Jadwal Pelajaran */
@@ -470,9 +634,8 @@
 </head>
 <body>
 
-    <!-- Navigasi -->
     <nav>
-        <div class="logo">&lt;XI_RPL_B /&gt;</div>
+        <div class="logo">&lt;XI-RPL-BINARY /&gt;</div>
         <ul class="nav-links">
             <li><a href="#home">Beranda</a></li>
             <li><a href="#organigram">Organigram</a></li>
@@ -481,15 +644,14 @@
             <li><a href="#piket">Jadwal Piket</a></li>
         </ul>
         <div class="edit-controls">
-            <button id="toggleEditBtn" class="btn-edit" onclick="toggleEditMode()">Mode Edit: OFF</button>
-            <button class="btn-reset" onclick="resetData()">Reset Default</button>
+            <span id="syncStatus" class="sync-status">Memuat cloud...</span>
+            <button id="toggleEditBtn" class="btn-edit" onclick="toggleEditMode()">Edit Admin</button>
         </div>
     </nav>
 
-    <!-- Halaman Utama & Foto Kelas -->
     <header id="home">
-        <div class="badge" data-editable>REKAYASA PERANGKAT LUNAK • ANGKATAN XI</div>
-        <h1 data-editable>Selamat Datang di Kelas <span>XI RPL B</span></h1>
+        <div class="badge" data-editable>REKAYASA PERANGKAT LUNAK • XI-RPL-BINARY</div>
+        <h1 data-editable>Selamat Datang di Kelas <span>XI-RPL-BINARY</span></h1>
         <p data-editable>Solidaritas tanpa batas, ngoding tanpa henti. Portal resmi informasi struktur kelas, profil anggota, jadwal mata pelajaran, dan jadwal piket kelas XI RPL B.</p>
         
         <div class="class-photo-wrapper">
@@ -501,65 +663,77 @@
         </div>
     </header>
 
-    <!-- Struktur Organigram -->
     <section id="organigram">
         <div class="section-title">
             <h2>Struktur Organigram Kelas</h2>
-            <p>Pengurus inti kelas XI RPL B (Aktifkan Mode Edit untuk mengubah nama pengurus)</p>
+            <p>Pengurus inti kelas XI-RPL-BINARY</p>
         </div>
 
         <div class="org-tree">
             <div class="org-level">
                 <div class="org-card wali">
                     <div class="org-role">Wali Kelas</div>
-                    <div class="org-name" data-editable>Yuliyani S,S</div>
+                    <div class="org-name" data-editable>Nama Wali Kelas, S.Kom</div>
                 </div>
             </div>
 
             <div class="org-level">
                 <div class="org-card">
                     <div class="org-role">Ketua Kelas (KM)</div>
-                    <div class="org-name" data-editable>Zaki Dwi Nugroho</div>
+                    <div class="org-name" data-editable>ARSYAD NURROHMAN</div>
                 </div>
                 <div class="org-card">
                     <div class="org-role">Wakil Ketua Kelas</div>
-                    <div class="org-name" data-editable>Muhammad Naufal Arsyad</div>
+                    <div class="org-name" data-editable>AZKA JULIANDRA PUTRA</div>
                 </div>
             </div>
 
             <div class="org-level">
                 <div class="org-card">
-                    <div class="org-role">Sekretaris</div>
-                    <div class="org-name" data-editable>Najwa Khoiru Sabila</div>
+                    <div class="org-role">Sekretaris 1</div>
+                    <div class="org-name" data-editable>AISYAH LAILATUSSAADAH</div>
+                </div>
+                 <div class="org-card">
+                    <div class="org-role">Sekretaris 2</div>
+                    <div class="org-name" data-editable>AULIA NUR SULISTIANI</div>
                 </div>
                 <div class="org-card">
-                    <div class="org-role">Bendahara</div>
-                    <div class="org-name" data-editable>Frita Jasminka Bil Qisti</div>                </div>
+                    <div class="org-role">Bendahara 1</div>
+                    <div class="org-name" data-editable>FRITA JASMINKA BIL QISTI</div>
+                </div>
                 <div class="org-card">
-                    <div class="org-role">Absensi</div>
-                    <div class="org-name" data-editable>Aulia Nur Sulistiani</div>                </div>
-                <div class="org-card">
-                    <div class="org-role">Seksi Keamanan</div>
-                    <div class="org-name" data-editable>Arsyad Nurrohman</div>                </div>
+                    <div class="org-role">Bendahara 2</div>
+                    <div class="org-name" data-editable>HAFIZAH FARAH DILA</div>
+                </div>
+            </div>
+
+            <div class="org-level">
                 <div class="org-card">
                     <div class="org-role">Seksi Kebersihan</div>
-                    <div class="org-name" data-editable>Aisyah Lailatussaadah</div>                </div>
+                    <div class="org-name" data-editable>CANDRA ALDIANSYAH</div>
+                </div>
                 <div class="org-card">
-                    <div class="org-role">Seksi Peralatan</div>
-                    <div class="org-name" data-editable>Taufik Nur Hidayat</div>
+                    <div class="org-role">Seksi Keamanan</div>
+                    <div class="org-name" data-editable>IKMAL TABRANI</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Seksi Peralatan & IT</div>
+                    <div class="org-name" data-editable>MUHAMMAD NAUFAL ARSYAD</div>
+                </div>
+                <div class="org-card">
+                    <div class="org-role">Seksi Kerohanian</div>
+                    <div class="org-name" data-editable>TSABIT MUHADJIB ARRAHMAN</div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Wali Kelas & Daftar Siswa -->
     <section id="anggota">
         <div class="section-title">
             <h2>Wali Kelas & Siswa-Siswi</h2>
-            <p>29 Siswa-siswi hebat XI RPL B beserta Wali Kelas tercinta</p>
+            <p>Klik pada kartu siswa untuk melihat detail profil lengkapnya</p>
         </div>
 
-        <!-- Kartu Wali Kelas -->
         <div class="wali-highlight">
             <div class="avatar-box">
                 <img id="img-wali" src="https://ui-avatars.com/api/?name=Wali+Kelas&background=06b6d4&color=090d16&size=200&bold=true" alt="Wali Kelas">
@@ -568,25 +742,39 @@
                 <input type="file" id="file-wali" accept="image/*" hidden onchange="uploadImage(this, 'img-wali')">
                 <button class="btn-upload" onclick="document.getElementById('file-wali').click()">Upload Foto Wali Kelas</button>
             </div>
-            <div class="org-role">WALI KELAS XI RPL B</div>
-            <h3 data-editable>Yuliyani S,S / S.Kom</h3>
+            <div class="org-role">WALI KELAS XI-RPL-BINARY</div>
+            <h3 data-editable>Nama Wali Kelas, S.Pd / S.Kom</h3>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 5px;" data-editable>NIP. 19850101 201001 1 001</p>
         </div>
 
-        <!-- Grid Siswa -->
         <div class="students-grid" id="studentsContainer"></div>
     </section>
 
-    <!-- Jadwal Pelajaran -->
+    <!-- POP-UP MODAL PROFIL SISWA -->
+    <div id="profileModal" class="modal-backdrop" onclick="closeProfileModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="forceCloseModal()">&times;</button>
+            <div class="modal-avatar">
+                <img id="modalImg" src="" alt="Foto Profil">
+            </div>
+            <div class="modal-badge" id="modalAbsen">ABSEN #01</div>
+            <h3 id="modalName">NAMA SISWA</h3>
+            <p class="modal-subtitle" id="modalRole">Siswa XI-RPL-BINARY</p>
+            
+            <div class="modal-info-list" id="modalBioContainer">
+                <!-- Diisi otomatis oleh JavaScript -->
+            </div>
+        </div>
+    </div>
+
     <section id="jadwal">
         <div class="section-title">
-            <h2>Jadwal Pelajaran XI RPL B</h2>
+            <h2>Jadwal Pelajaran XI-RPL-BINARY</h2>
             <p>Jadwal kegiatan belajar mengajar Senin s.d. Jumat</p>
         </div>
         <div class="schedule-grid" id="scheduleContainer"></div>
     </section>
 
-    <!-- Jadwal Piket -->
     <section id="piket">
         <div class="section-title">
             <h2>Jadwal Piket Kebersihan</h2>
@@ -596,40 +784,38 @@
     </section>
 
     <footer>
-        <p data-editable>&copy; 2026 Kelas XI RPL B. Dibuat dengan semangat coding & kebersamaan.</p>
+        <p data-editable>&copy; 2026 Kelas XI-RPL-BINARY. Dibuat dengan semangat coding & kebersamaan.</p>
     </footer>
 
     <script>
+        // Konfigurasi Firebase Kamu
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEm5VtJkU3g1nd46Ff8HibgPmJxU9_NQo",
+            authDomain: "xi---rpl-b.firebaseapp.com",
+            databaseURL: "https://xi---rpl-b-default-rtdb.firebaseio.com",
+            projectId: "xi---rpl-b",
+            storageBucket: "xi---rpl-b.firebasestorage.app",
+            messagingSenderId: "425535594592",
+            appId: "1:425535594592:web:14db35f2bccd9a8240a305"
+        };
+
+        // PIN Admin untuk mengedit
+        const ADMIN_PIN = "1234";
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
         const defaultStudents = [
-            "AISYAH LAILATUSSAADAH",
-            "ARSYAD NURROHMAN",
-            "AULIA NUR SULISTIANI",
-            "AZKA JULIANDRA PUTRA",
-            "BECHE WAHID SENO",
-            "CANDRA ALDIANSYAH",
-            "FRITA JASMINKA BIL QISTI",
-            "HAFIZAH FARAH DILA",
-            "IKMAL TABRANI",
-            "IZWA HAENUNISYAH",
-            "MAY IRAWAN EKA SAPUTRA",
-            "MUHAMMAD NAUFAL ARSYAD",
-            "MUHAMMAD REZKY ADITIA",
-            "NAUFAL PASHA TRI ADITYA",
-            "NAJWA KHOIRU SABILA",
-            "PASHA AZZAM SYAFI'I",
-            "RAIHAN MUHAMAD RIZKI",
-            "RAISYA FIDELA SHESILIA",
-            "RISTI AULIA",
-            "SHIDIQ PUTRA PRATAMA",
-            "SUSILAWATI",
-            "SYIFA PUTRI AGUSTIN",
-            "TAUFIK NUR HIDAYAT",
-            "TIFANI PUTRI LESTARI",
-            "TSABIT MUHADJIB ARRAHMAN",
-            "VANESSA AYUDYA MIRANDA",
-            "WISNU PRATAMA",
-            "ZAKI DWI NUGROHO",
-            "ZJUAN RIZQY MAULLANA ARYUANDY"
+            "AISYAH LAILATUSSAADAH", "ARSYAD NURROHMAN", "AULIA NUR SULISTIANI",
+            "AZKA JULIANDRA PUTRA", "BECHE WAHID SENO", "CANDRA ALDIANSYAH",
+            "FRITA JASMINKA BIL QISTI", "HAFIZAH FARAH DILA", "IKMAL TABRANI",
+            "IZWA HAENUNISYAH", "MAY IRAWAN EKA SAPUTRA", "MUHAMMAD NAUFAL ARSYAD",
+            "MUHAMMAD REZKY ADITIA", "NAUFAL PASHA TRI ADITYA", "NAJWA KHOIRU SABILA",
+            "PASHA AZZAM SYAFI'I", "RAIHAN MUHAMAD RIZKI", "RAISYA FIDELA SHESILIA",
+            "RISTI AULIA", "SHIDIQ PUTRA PRATAMA", "SUSILAWATI",
+            "SYIFA PUTRI AGUSTIN", "TAUFIK NUR HIDAYAT", "TIFANI PUTRI LESTARI",
+            "TSABIT MUHADJIB ARRAHMAN", "VANESSA AYUDYA MIRANDA", "WISNU PRATAMA",
+            "ZAKI DWI NUGROHO", "ZJUAN RIZQY MAULLANA ARYUANDY"
         ];
 
         const scheduleData = {
@@ -710,149 +896,249 @@
             "JUMAT": defaultStudents.slice(24, 29)
         };
 
-        // Render Siswa
-        function renderStudents() {
-            const container = document.getElementById('studentsContainer');
-            container.innerHTML = defaultStudents.map((name, index) => {
-                const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&color=fff&size=150&bold=true`;
-                const imgId = `img-student-${index}`;
-                const fileId = `file-student-${index}`;
-                return `
-                    <div class="student-card">
-                        <span class="student-number">#${String(index + 1).padStart(2, '0')}</span>
-                        <div class="avatar-box">
-                            <img id="${imgId}" src="${avatarUrl}" alt="${name}">
-                        </div>
-                        <div class="upload-overlay" style="margin-bottom: 8px;">
-                            <input type="file" id="${fileId}" accept="image/*" hidden onchange="uploadImage(this, '${imgId}')">
-                            <button class="btn-upload" onclick="document.getElementById('${fileId}').click()">Ganti Foto</button>
-                        </div>
-                        <h4 data-editable>${name}</h4>
-                        <span data-editable>Siswa XI RPL B</span>
+        let studentBios = {};
+
+        // Render Kartu Siswa dengan Event Klik Pop-up
+        document.getElementById('studentsContainer').innerHTML = defaultStudents.map((name, index) => {
+            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&color=fff&size=150&bold=true`;
+            return `
+                <div class="student-card" onclick="openProfileModal(${index})">
+                    <span class="student-number">#${String(index + 1).padStart(2, '0')}</span>
+                    <div class="avatar-box">
+                        <img id="img-student-${index}" src="${avatarUrl}" alt="${name}">
                     </div>
-                `;
-            }).join('');
-        }
+                    <div class="upload-overlay" style="margin-bottom: 8px;" onclick="event.stopPropagation()">
+                        <input type="file" id="file-student-${index}" accept="image/*" hidden onchange="uploadImage(this, 'img-student-${index}')">
+                        <button class="btn-upload" onclick="document.getElementById('file-student-${index}').click()">Ganti Foto</button>
+                    </div>
+                    <h4 id="name-student-${index}" data-editable onclick="if(isEditMode) event.stopPropagation()">${name}</h4>
+                    <span id="role-student-${index}" class="role-tag" data-editable onclick="if(isEditMode) event.stopPropagation()">Siswa XI-RPL-BINARY</span>
+                    <span class="click-hint">Lihat Profil</span>
+                </div>
+            `;
+        }).join('');
 
         // Render Jadwal Pelajaran
-        function renderSchedule() {
-            const container = document.getElementById('scheduleContainer');
-            container.innerHTML = Object.entries(scheduleData).map(([day, items]) => `
-                <div class="day-card">
-                    <div class="day-header">${day}</div>
-                    <div class="schedule-list">
-                        ${items.map(item => `
-                            <div class="schedule-item ${item.isBreak ? 'break' : ''}">
-                                <span class="time" data-editable>${item.time}</span>
-                                <span class="subject" data-editable>${item.sub}</span>
-                            </div>
-                        `).join('')}
-                    </div>
+        document.getElementById('scheduleContainer').innerHTML = Object.entries(scheduleData).map(([day, items]) => `
+            <div class="day-card">
+                <div class="day-header">${day}</div>
+                <div class="schedule-list">
+                    ${items.map(item => `
+                        <div class="schedule-item ${item.isBreak ? 'break' : ''}">
+                            <span class="time" data-editable>${item.time}</span>
+                            <span class="subject" data-editable>${item.sub}</span>
+                        </div>
+                    `).join('')}
                 </div>
-            `).join('');
-        }
+            </div>
+        `).join('');
 
         // Render Jadwal Piket
-        function renderPiket() {
-            const container = document.getElementById('piketContainer');
-            container.innerHTML = Object.entries(defaultPiket).map(([day, members]) => `
-                <div class="piket-card">
-                    <h3>${day}</h3>
-                    <ul class="piket-list">
-                        ${members.map(m => `<li data-editable>${m}</li>`).join('')}
-                    </ul>
-                </div>
-            `).join('');
-        }
+        document.getElementById('piketContainer').innerHTML = Object.entries(defaultPiket).map(([day, members]) => `
+            <div class="piket-card">
+                <h3>${day}</h3>
+                <ul class="piket-list">
+                    ${members.map(m => `<li data-editable>${m}</li>`).join('')}
+                </ul>
+            </div>
+        `).join('');
 
-        // Inisialisasi
-        renderStudents();
-        renderSchedule();
-        renderPiket();
+        // Fungsi Membuka Pop-up Profil Siswa
+        function openProfileModal(index) {
+            const imgSrc = document.getElementById(`img-student-${index}`).src;
+            const nameText = document.getElementById(`name-student-${index}`).innerText;
+            const roleText = document.getElementById(`role-student-${index}`).innerText;
+            const bio = studentBios[index] || {
+                ttl: "Belum diisi",
+                hobi: "Coding & Gaming",
+                ig: "@xi_rpl_binary",
+                motto: "Keep coding and never give up!"
+            };
 
-        // Fitur Edit Mode & LocalStorage
-        let isEditMode = false;
+            document.getElementById('modalImg').src = imgSrc;
+            document.getElementById('modalAbsen').innerText = `ABSEN #${String(index + 1).padStart(2, '0')}`;
+            document.getElementById('modalName').innerText = nameText;
+            document.getElementById('modalRole').innerText = roleText;
 
-        function toggleEditMode() {
-            isEditMode = !isEditMode;
-            const btn = document.getElementById('toggleEditBtn');
-            const editables = document.querySelectorAll('[data-editable]');
-
+            const bioContainer = document.getElementById('modalBioContainer');
             if (isEditMode) {
-                document.body.classList.add('edit-mode');
-                btn.textContent = 'Mode Edit: ON (Klik untuk Simpan)';
-                btn.classList.add('active');
-                editables.forEach(el => el.setAttribute('contenteditable', 'true'));
+                bioContainer.innerHTML = `
+                    <div class="info-row">
+                        <span class="info-label">Tempat, Tanggal Lahir</span>
+                        <input type="text" id="inputTtl" class="modal-input" value="${bio.ttl}">
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Hobi / Minat</span>
+                        <input type="text" id="inputHobi" class="modal-input" value="${bio.hobi}">
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Instagram / Sosial Media</span>
+                        <input type="text" id="inputIg" class="modal-input" value="${bio.ig}">
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Motto Hidup</span>
+                        <input type="text" id="inputMotto" class="modal-input" value="${bio.motto}">
+                    </div>
+                    <button class="btn-save-bio" onclick="saveStudentBio(${index})">Simpan Biodata ke Cloud</button>
+                `;
             } else {
-                document.body.classList.remove('edit-mode');
-                btn.textContent = 'Mode Edit: OFF';
-                btn.classList.remove('active');
-                editables.forEach(el => el.removeAttribute('contenteditable'));
-                saveData();
+                bioContainer.innerHTML = `
+                    <div class="info-row">
+                        <span class="info-label">Tempat, Tanggal Lahir</span>
+                        <span class="info-value">${bio.ttl}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Hobi / Minat</span>
+                        <span class="info-value">${bio.hobi}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Instagram / Sosial Media</span>
+                        <span class="info-value">${bio.ig}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Motto Hidup</span>
+                        <span class="info-value">"${bio.motto}"</span>
+                    </div>
+                `;
+            }
+
+            document.getElementById('profileModal').classList.add('show');
+        }
+
+        function saveStudentBio(index) {
+            const newBio = {
+                ttl: document.getElementById('inputTtl').value,
+                hobi: document.getElementById('inputHobi').value,
+                ig: document.getElementById('inputIg').value,
+                motto: document.getElementById('inputMotto').value
+            };
+            studentBios[index] = newBio;
+            syncStatus.textContent = "Menyimpan profil...";
+            db.ref('xi_rpl_b_data/bios/' + index).set(newBio)
+                .then(() => {
+                    syncStatus.textContent = "● Profil Tersimpan!";
+                    forceCloseModal();
+                })
+                .catch(err => alert("Gagal menyimpan profil: " + err.message));
+        }
+
+        function closeProfileModal(event) {
+            if (event.target.id === 'profileModal') {
+                forceCloseModal();
             }
         }
 
-        function uploadImage(input, imgId) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById(imgId).src = e.target.result;
-                    saveImages();
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
+        function forceCloseModal() {
+            document.getElementById('profileModal').classList.remove('show');
         }
 
-        function saveData() {
-            const texts = [];
-            document.querySelectorAll('[data-editable]').forEach(el => {
-                texts.push(el.innerHTML);
-            });
-            localStorage.setItem('xi_rpl_b_texts', JSON.stringify(texts));
-            saveImages();
-        }
-
-        function saveImages() {
-            const images = {};
-            document.querySelectorAll('img').forEach(img => {
-                if (img.id) images[img.id] = img.src;
-            });
-            try {
-                localStorage.setItem('xi_rpl_b_images', JSON.stringify(images));
-            } catch (e) {
-                alert('Ukuran foto terlalu besar untuk penyimpanan browser lokal. Gunakan foto dengan ukuran lebih kecil (< 500KB).');
-            }
-        }
-
-        function loadSavedData() {
-            const savedTexts = JSON.parse(localStorage.getItem('xi_rpl_b_texts'));
+        // Sinkronisasi Real-Time dari Firebase
+        const syncStatus = document.getElementById('syncStatus');
+        
+        db.ref('xi_rpl_b_data/texts').on('value', (snapshot) => {
+            const savedTexts = snapshot.val();
             if (savedTexts) {
                 const editables = document.querySelectorAll('[data-editable]');
                 editables.forEach((el, idx) => {
-                    if (savedTexts[idx] !== undefined) {
+                    if (savedTexts[idx] !== undefined && !isEditMode) {
                         el.innerHTML = savedTexts[idx];
                     }
                 });
             }
+            syncStatus.textContent = "● Live Cloud";
+        });
 
-            const savedImages = JSON.parse(localStorage.getItem('xi_rpl_b_images'));
+        db.ref('xi_rpl_b_data/images').on('value', (snapshot) => {
+            const savedImages = snapshot.val();
             if (savedImages) {
                 Object.entries(savedImages).forEach(([id, src]) => {
                     const imgEl = document.getElementById(id);
                     if (imgEl) imgEl.src = src;
                 });
             }
-        }
+        });
 
-        function resetData() {
-            if (confirm('Kembalikan semua teks dan foto ke pengaturan awal?')) {
-                localStorage.removeItem('xi_rpl_b_texts');
-                localStorage.removeItem('xi_rpl_b_images');
-                location.reload();
+        db.ref('xi_rpl_b_data/bios').on('value', (snapshot) => {
+            const savedBios = snapshot.val();
+            if (savedBios) {
+                studentBios = savedBios;
+            }
+        });
+
+        // Mode Edit dengan PIN Admin
+        let isEditMode = false;
+
+        function toggleEditMode() {
+            const btn = document.getElementById('toggleEditBtn');
+            const editables = document.querySelectorAll('[data-editable]');
+
+            if (!isEditMode) {
+                const inputPin = prompt("Masukkan PIN Admin untuk mengedit:");
+                if (inputPin !== ADMIN_PIN) {
+                    alert("PIN salah!");
+                    return;
+                }
+                isEditMode = true;
+                document.body.classList.add('edit-mode');
+                btn.textContent = 'Simpan ke Cloud';
+                btn.classList.add('active');
+                editables.forEach(el => el.setAttribute('contenteditable', 'true'));
+            } else {
+                isEditMode = false;
+                document.body.classList.remove('edit-mode');
+                btn.textContent = 'Edit Admin';
+                btn.classList.remove('active');
+                editables.forEach(el => el.removeAttribute('contenteditable'));
+                saveTextsToCloud();
             }
         }
 
-        window.addEventListener('DOMContentLoaded', loadSavedData);
+        function saveTextsToCloud() {
+            syncStatus.textContent = "Menyimpan...";
+            const texts = [];
+            document.querySelectorAll('[data-editable]').forEach(el => {
+                texts.push(el.innerHTML);
+            });
+            db.ref('xi_rpl_b_data/texts').set(texts)
+                .then(() => {
+                    syncStatus.textContent = "● Tersimpan!";
+                })
+                .catch((err) => {
+                    alert("Gagal menyimpan ke Firebase: " + err.message);
+                });
+        }
+
+        function uploadImage(input, imgId) {
+            if (input.files && input.files[0]) {
+                syncStatus.textContent = "Mengupload foto...";
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const maxWidth = imgId === 'img-class' ? 900 : 300;
+                        const scale = maxWidth / img.width;
+                        canvas.width = maxWidth;
+                        canvas.height = img.height * scale;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        
+                        const compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
+                        document.getElementById(imgId).src = compressedBase64;
+                        
+                        db.ref('xi_rpl_b_data/images/' + imgId).set(compressedBase64)
+                            .then(() => {
+                                syncStatus.textContent = "● Foto Tersimpan!";
+                            })
+                            .catch((err) => {
+                                alert("Gagal upload foto: " + err.message);
+                            });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
     </script>
 </body>
 </html>
